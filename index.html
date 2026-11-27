@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CarFinder">
+<meta name="theme-color" content="#0f6b8a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>CarFinder St. Louis</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: sticky search bar on top, filter rail left (drawer on phones), results as window-sticker cards */
+:root{
+  --bg:#f3f5f7; --surface:#ffffff; --ink:#16202a; --muted:#5b6876; --line:#dde3e9;
+  --accent:#0f6b8a; --accent-ink:#ffffff; --tag:#ffd23f; --tag-ink:#1b1b12;
+  --good:#1d7a46; --good-bg:#e3f3ea; --ok:#8a6a00; --ok-bg:#fbf1cf; --bad:#b13a2b; --bad-bg:#fbe4e0;
+  --font-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --font-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f151b; --surface:#17202a; --ink:#e7edf2; --muted:#98a6b3; --line:#28333f;
+  --accent:#4fb3d4; --accent-ink:#06202a; --tag:#ffd23f; --tag-ink:#1b1b12;
+  --good:#6cd39a; --good-bg:#15301f; --ok:#e9c65a; --ok-bg:#302810; --bad:#f08a7a; --bad-bg:#3a1a16; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f151b; --surface:#17202a; --ink:#e7edf2; --muted:#98a6b3; --line:#28333f;
+  --accent:#4fb3d4; --accent-ink:#06202a; --tag:#ffd23f; --tag-ink:#1b1b12;
+  --good:#6cd39a; --good-bg:#15301f; --ok:#e9c65a; --ok-bg:#302810; --bad:#f08a7a; --bad-bg:#3a1a16; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+a{color:var(--accent)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1280px;margin:0 auto}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding-block:12px}
+.brand{font-family:var(--font-display);font-weight:700;font-size:26px;letter-spacing:.01em;margin:0;line-height:1}
+.brand span{color:var(--accent)}
+.searchbox{flex:1 1 280px;min-width:0;display:flex;gap:8px}
+.searchbox input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.btn{border:1px solid var(--line);background:var(--surface);padding:9px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn:hover{border-color:var(--accent)}
+.asof{font-size:12.5px;color:var(--muted);width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding-block:10px 4px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13.5px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;padding-block:12px 48px}
+aside.filters{align-self:start;position:sticky;top:calc(env(safe-area-inset-top,0px) + 96px);max-height:calc(100vh - 110px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:14px}
+.f label,.f .lab{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:4px;font-weight:600}
+.f select,.f input[type=number]{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.f input[type=range]{width:100%;accent-color:var(--accent)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.checks{display:grid;gap:4px;font-size:14px}
+.checks label{display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:400;font-size:14px;margin:0}
+.val{font-variant-numeric:tabular-nums;color:var(--ink);text-transform:none;letter-spacing:0;float:right}
+.summary{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;margin-bottom:12px}
+.summary .count{font-family:var(--font-display);font-size:28px;font-weight:700}
+.summary .stat{color:var(--muted);font-size:14px}
+.summary .stat b{color:var(--ink);font-variant-numeric:tabular-nums}
+.sortbar{display:flex;gap:8px;align-items:center;margin-left:auto}
+.sortbar select{padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-width:0}
+.photo{aspect-ratio:4/3;max-width:100%;background:var(--bg);border-radius:10px 10px 0 0;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.card .hd{padding:12px 14px 8px;display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
+.ttl{font-family:var(--font-display);font-size:21px;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+.trim{color:var(--muted);font-size:13.5px}
+.sticker{background:var(--tag);color:var(--tag-ink);font-family:var(--font-display);font-weight:700;font-size:24px;padding:2px 10px;border-radius:4px;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.3;transform:rotate(-1.5deg)}
+.deal{font-size:12.5px;padding:0 14px;font-weight:600}
+.deal.below{color:var(--good)} .deal.above{color:var(--muted)}
+.specs{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;padding:8px 14px;font-size:13.5px;font-variant-numeric:tabular-nums}
+.specs div{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.specs span{color:var(--muted)}
+.where{padding:0 14px 8px;font-size:13px;color:var(--muted)}
+.where b{color:var(--ink);font-weight:500}
+.pills{display:flex;flex-wrap:wrap;gap:5px;padding:0 14px 10px}
+.pill{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);white-space:nowrap}
+.rel{border:0;font-weight:600}
+.rel.good{background:var(--good-bg);color:var(--good)}
+.rel.ok{background:var(--ok-bg);color:var(--ok)}
+.rel.caution{background:var(--bad-bg);color:var(--bad)}
+.rel.unknown{background:var(--bg);color:var(--muted)}
+details.more{border-top:1px solid var(--line);padding:8px 14px;font-size:13.5px}
+details.more summary{cursor:pointer;color:var(--accent);font-weight:500}
+details.more p{margin:6px 0}
+.ft{margin-top:auto;display:flex;gap:8px;padding:10px 14px 12px;border-top:1px solid var(--line)}
+.ft a.btn{flex:1;text-align:center;text-decoration:none}
+.save[aria-pressed="true"]{background:var(--tag);color:var(--tag-ink);border-color:var(--tag)}
+.nope{border:1px solid var(--line);background:var(--surface);padding:9px 10px;border-radius:8px;cursor:pointer;color:var(--muted)}
+.nope:hover{border-color:var(--bad);color:var(--bad)}
+.chip.hate{border-color:var(--bad);color:var(--bad)}
+.chip.hate[aria-pressed="true"]{background:var(--bad);color:var(--surface);border-color:var(--bad)}
+.chip .n{font-variant-numeric:tabular-nums;font-weight:600;margin-left:2px}
+.hatebox{background:var(--surface);border:1px solid var(--bad);border-radius:10px;padding:14px;margin-bottom:16px;display:grid;gap:12px}
+.hatebox h2{font-family:var(--font-display);margin:0;font-size:24px;color:var(--bad)}
+.hatebox .grp{display:grid;gap:6px}
+.hatebox .grp .lab{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.hatebox .adds{display:flex;flex-wrap:wrap;gap:8px}
+.hatebox .adds select{flex:1 1 160px;min-width:0;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.why{display:flex;flex-wrap:wrap;gap:6px}
+.why .chip{font-size:12.5px;padding:4px 10px}
+.why-other{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.whyline{padding:0 14px 10px;font-size:13px;color:var(--bad)}
+.unhide{border:1px solid var(--line);background:var(--surface);padding:9px 10px;border-radius:8px;cursor:pointer}
+.hidden-card{padding:16px 14px;display:grid;gap:10px;align-content:start}
+.hidden-card p{margin:0}
+.hidden-card .opts{display:flex;flex-wrap:wrap;gap:6px}
+.ni{display:grid;gap:8px}
+.ni .tags,.hatebox .tags{display:flex;flex-wrap:wrap;gap:5px}
+.ni .tag,.hatebox .tag{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;padding:3px 4px 3px 9px;border-radius:999px;background:var(--bad-bg);color:var(--bad)}
+.ni .tag button,.hatebox .tag button{border:0;background:transparent;color:inherit;cursor:pointer;font-size:14px;line-height:1;padding:0 4px}
+.ni .row2 select{min-width:0}
+.ni .empty-note,.hatebox .empty-note{font-size:13px;color:var(--muted);margin:0}
+.hiding{font-size:13px;color:var(--muted);width:100%}
+.hiding button{border:0;background:none;color:var(--accent);cursor:pointer;padding:0;font:inherit;text-decoration:underline}
+.more-btn{display:block;margin:18px auto 0}
+.empty{padding:40px 16px;text-align:center;color:var(--muted)}
+.filters-toggle{display:none}
+.cmp{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:16px}
+.cmp table{border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums;min-width:100%}
+.cmp th,.cmp td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:nowrap}
+.cmp th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.cmp-h{display:flex;justify-content:space-between;align-items:center;padding:10px 12px}
+.cmp-h h2{font-family:var(--font-display);margin:0;font-size:22px}
+.note{font-size:12.5px;color:var(--muted);line-height:1.5}
+@media (max-width:820px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  aside.filters{position:static;max-height:none;display:none}
+  aside.filters.open{display:grid}
+  .filters-toggle{display:inline-block}
+  .sortbar{margin-left:0;width:100%}
+  .sortbar select{flex:1}
+}
+@media (prefers-reduced-motion:reduce){.sticker{transform:none}}
+</style>
+
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1 class="brand">Car<span>Finder</span></h1>
+    <form class="searchbox" id="searchForm" role="search">
+      <input id="q" type="search" placeholder="Search any make, model or type (e.g. Buick Encore, Civic, AWD SUV)" aria-label="Search cars">
+      <button class="btn filters-toggle" type="button" id="filtersToggle" aria-expanded="false">Filters</button>
+    </form>
+    <div class="asof" id="asof">Loading listings…</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="chips" id="chips" aria-label="Quick picks"></div>
+  <div class="layout">
+    <aside class="filters" id="filters" aria-label="Filters">
+      <div class="f"><label for="dist">Within <span class="val" id="distVal"></span></label><input id="dist" type="range" min="5" max="60" step="5" value="30"></div>
+      <div class="f"><span class="lab">Price</span><div class="row2">
+        <input id="pmin" type="number" step="500" placeholder="Min" aria-label="Minimum price">
+        <input id="pmax" type="number" step="500" placeholder="Max" aria-label="Maximum price" value="14000"></div></div>
+      <div class="f"><label for="make">Make</label><select id="make"><option value="">Any make</option></select></div>
+      <div class="f"><label for="body">Body style</label><select id="body"><option value="">Any style</option></select></div>
+      <div class="f"><span class="lab">Year</span><div class="row2">
+        <input id="ymin" type="number" placeholder="From" aria-label="Oldest year">
+        <input id="ymax" type="number" placeholder="To" aria-label="Newest year"></div></div>
+      <div class="f"><label for="mmax">Max miles <span class="val" id="mmaxVal"></span></label><input id="mmax" type="range" min="20000" max="200000" step="10000" value="200000"></div>
+      <div class="f"><label for="drive">Drivetrain</label><select id="drive"><option value="">Any</option><option>FWD</option><option>AWD</option><option>4WD</option><option>RWD</option></select></div>
+      <div class="f"><label for="mpg">Min highway MPG <span class="val" id="mpgVal"></span></label><input id="mpg" type="range" min="0" max="45" step="5" value="0"></div>
+      <div class="f"><span class="lab">Reliability</span><div class="checks">
+        <label><input type="checkbox" class="relc" value="good" checked> Good</label>
+        <label><input type="checkbox" class="relc" value="ok" checked> Average</label>
+        <label><input type="checkbox" class="relc" value="caution" checked> Known problems</label>
+        <label><input type="checkbox" class="relc" value="unknown" checked> Not enough data</label></div></div>
+      <div class="f"><span class="lab">Seller</span><div class="checks">
+        <label><input type="checkbox" class="sellc" value="Dealer" checked> Dealers</label>
+        <label><input type="checkbox" class="sellc" value="Private seller" checked> Private sellers</label></div></div>
+      <div class="f"><span class="lab">History</span><div class="checks">
+        <label><input type="checkbox" id="clean"> Clean title (Carfax)</label>
+        <label><input type="checkbox" id="oneowner"> One owner (Carfax)</label>
+        <label><input type="checkbox" id="drops"> Price recently dropped</label></div></div>
+      <div class="f ni" id="niPanel"><span class="lab">Not interested</span>
+        <div class="tags" id="niTags"></div>
+        <div class="row2">
+          <select id="niMake" aria-label="Hide a brand"><option value="">Hide a brand…</option></select>
+          <select id="niBody" aria-label="Hide a car type"><option value="">Hide a type…</option></select>
+        </div>
+        <p class="empty-note" id="niHidden"></p>
+      </div>
+      <button class="btn" type="button" id="reset">Reset filters</button>
+      <p class="note">Reliability combines each model's known track record with federal (NHTSA) owner complaints and recalls for that exact year. Always get a pre-purchase inspection.</p>
+    </aside>
+
+    <main id="main">
+      <section class="hatebox" id="hate" hidden aria-label="Hate list"></section>
+      <section class="cmp" id="cmp" hidden></section>
+      <div class="summary">
+        <div class="count" id="count">…</div>
+        <div class="stat" id="stats"></div>
+        <div class="hiding" id="hiding" hidden></div>
+        <div class="sortbar"><label for="sort" class="stat">Sort</label>
+          <select id="sort">
+            <option value="best">Best match</option>
+            <option value="price">Lowest price</option>
+            <option value="deal">Best deal vs similar cars</option>
+            <option value="rel">Most reliable first</option>
+            <option value="miles">Lowest miles</option>
+            <option value="year">Newest year</option>
+            <option value="dist">Closest</option>
+            <option value="mpg">Best highway MPG</option>
+            <option value="dom">Newest listings</option>
+          </select></div>
+      </div>
+      <div class="grid" id="grid"></div>
+      <button class="btn more-btn" id="moreBtn" hidden>Show more</button>
+    </main>
+  </div>
+</div>
+
+<script>
+(function(){
+try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "$" + Math.round(n).toLocaleString("en-US");
+const num = n => Math.round(n).toLocaleString("en-US");
+const safeUrl = u => (typeof u === "string" && /^https?:\/\//.test(u)) ? u : null;
+const REL_RANK = {good:0, ok:1, unknown:2, caution:3};
+const REL_LABEL = {good:"Reliability: Good", ok:"Reliability: Average", caution:"Known problems", unknown:"Reliability: Not enough data"};
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+let ALL = [], shown = 60, saved = new Set(store.get("cf_saved", [])), chip = "";
+// Her "not interested" choices, kept on her device so they survive the weekly refresh.
+const P = Object.assign({hidden:[], dislikes:[], makes:[], models:[], bodies:[], why:{}}, store.get("cf_prefs", {}));
+const REASONS = ["Price","Miles","Too old","Brand","Body style","Looks / color","Reliability","Too far","Gas mileage","Seller"];
+const savePrefs = ()=>store.set("cf_prefs", P);
+const mm = l => (l.make+"|"+l.model).toLowerCase();
+function blocked(l){
+  return P.hidden.includes(l.vin||l.id) || P.makes.includes(l.make) || P.bodies.includes(l.body) || P.models.includes(mm(l));
+}
+// Each 👎 pushes similar cars down the Best match list. If she says why, only that reason counts:
+// "Miles" lowers cars with about that many miles or more, "Price" lowers cars at about that price or higher, and so on.
+function adjScore(l){
+  let s = l.score;
+  for (const d of P.dislikes){
+    const r = (d.key && P.why[d.key] && P.why[d.key].r) || [];
+    if (!r.length){
+      if (d.mm === mm(l)) s -= 12; else if (d.make === l.make) s -= 4;
+      if (d.body && d.body === l.body) s -= 2;
+      continue;
+    }
+    if (r.includes("Price") && d.price && l.price >= d.price*0.97) s -= 6;
+    if (r.includes("Miles") && d.miles && l.miles != null && l.miles >= d.miles*0.9) s -= 10;
+    if (r.includes("Too old") && d.year && l.year && l.year <= d.year) s -= 8;
+    if (r.includes("Brand") && d.make === l.make) s -= 12;
+    if (r.includes("Body style") && d.body && d.body === l.body) s -= 10;
+    if (r.includes("Looks / color") && d.mm === mm(l)) s -= 5;
+    if (r.includes("Reliability")){ if (d.mm === mm(l)) s -= 12; else if (l.rel === "caution") s -= 3; }
+    if (r.includes("Too far") && d.dist != null && l.dist != null && l.dist >= d.dist*0.9) s -= 6;
+    if (r.includes("Gas mileage") && d.mpg && l.mpg_hwy && l.mpg_hwy <= d.mpg) s -= 6;
+    if (r.includes("Seller") && d.dealer && d.dealer === l.dealer) s -= 15;
+  }
+  return s;
+}
+// Plain-English summary of what her reasons taught the page.
+function learned(){
+  const out = [], by = r => P.dislikes.filter(d => d.key && (P.why[d.key]?.r||[]).includes(r));
+  const lo = (arr, k) => arr.length ? Math.min(...arr.map(d=>d[k]).filter(x=>x!=null)) : null;
+  const hi = (arr, k) => arr.length ? Math.max(...arr.map(d=>d[k]).filter(x=>x!=null)) : null;
+  let x;
+  if ((x = lo(by("Miles"), "miles")) != null && isFinite(x)) out.push(`Showing fewer cars over about ${num(Math.round(x*0.9/1000)*1000)} miles`);
+  if ((x = lo(by("Price"), "price")) != null && isFinite(x)) out.push(`Showing fewer cars over about ${money(Math.round(x*0.97/100)*100)}`);
+  if ((x = hi(by("Too old"), "year")) != null && isFinite(x)) out.push(`Showing fewer cars from ${x} or older`);
+  if ((x = lo(by("Too far"), "dist")) != null && isFinite(x)) out.push(`Showing fewer cars more than about ${Math.round(x*0.9)} miles away`);
+  if ((x = hi(by("Gas mileage"), "mpg")) != null && isFinite(x)) out.push(`Showing fewer cars at ${x} highway MPG or less`);
+  for (const d of by("Seller")) if (d.dealer) out.push(`Showing fewer cars from ${d.dealer}`);
+  return [...new Set(out)];
+}
+
+const CHIPS = [
+  ["", "All cars"], ["saved", "Saved ♥"], ["hate", "Hate list 👎"], ["buick", "Buicks"], ["reliable", "Reliable picks"], ["budget", "$12k–$13k sweet spot"],
+  ["SUV", "SUVs"], ["Sedan", "Sedans"], ["Hatchback", "Hatchbacks"], ["Minivan", "Minivans"], ["Pickup", "Trucks"],
+  ["awd", "AWD / 4WD"], 
+];
+
+function median(a){ if(!a.length) return null; const s=[...a].sort((x,y)=>x-y); const m=s.length>>1; return s.length%2?s[m]:(s[m-1]+s[m])/2; }
+
+function prep(data){
+  const L = data.listings.filter(l => l.price > 0);
+  const groups = {};
+  for (const l of L){ const k=(l.make+"|"+l.model).toLowerCase(); (groups[k] ||= []).push(l); }
+  for (const l of L){
+    const peers = groups[(l.make+"|"+l.model).toLowerCase()].filter(p => Math.abs((p.year||0)-(l.year||0))<=1 && p!==l);
+    const m = peers.length >= 3 ? median(peers.map(p=>p.price)) : null;
+    l.deal = m ? m - l.price : null; l.peers = peers.length;
+    l.score = matchScore(l);
+    l.text = [l.year,l.make,l.model,l.trim,l.body,l.drive,l.fuel,l.color,l.dealer,l.city,l.heading].join(" ").toLowerCase();
+  }
+  return L;
+}
+
+// "Best match": one score from 0-100 that blends what matters most for a dependable, fairly priced car.
+const CUR_YEAR = new Date().getFullYear();
+const clamp = (x,a,b)=>Math.max(a,Math.min(b,x));
+function matchScore(l){
+  const rel = {good:1, ok:0.6, unknown:0.4, caution:0}[l.rel||"unknown"];
+  const value = l.deal==null ? 0.5 : clamp((l.deal + 2000) / 4000, 0, 1);
+  const p = l.price, fit = p>=11000 && p<=13500 ? 1 : p<11000 ? clamp((p-8000)/3000,0,1)*0.6+0.4 : clamp((15000-p)/1500,0,1);
+  const miles = l.miles==null ? 0.4 : clamp(1 - (l.miles-30000)/150000, 0, 1);
+  const age = l.year ? clamp(1 - (CUR_YEAR - l.year - 3)/14, 0, 1) : 0.4;
+  const near = l.dist==null ? 0.5 : clamp(1 - l.dist/60, 0, 1);
+  let s = 30*rel + 20*value + 10*fit + 15*miles + 12*age + 5*near;
+  if (l.ph!=null) s += 3;
+  if (l.clean_title) s += 2;
+  if (l.one_owner) s += 2;
+  if (l.make==="Buick") s += 1;
+  if (/cargo|chassis|cutaway/i.test(l.body||"")) s -= 20;  // work vans and cab chassis aren't everyday cars
+  return Math.round(s);
+}
+
+function fillSelect(sel, values){
+  for (const [v,c] of values){ const o=document.createElement("option"); o.value=v; o.textContent=`${v} (${c})`; sel.appendChild(o); }
+}
+function counts(key){ const c={}; for(const l of ALL){ if(l[key]) c[l[key]]=(c[l[key]]||0)+1; } return Object.entries(c).sort((a,b)=>b[1]-a[1]); }
+
+function readFilters(){
+  return {
+    q: $("q").value.trim().toLowerCase(), dist:+$("dist").value, pmin:+$("pmin").value||0, pmax:+$("pmax").value||Infinity,
+    make:$("make").value, body:$("body").value, ymin:+$("ymin").value||0, ymax:+$("ymax").value||9999,
+    mmax:+$("mmax").value, drive:$("drive").value, mpg:+$("mpg").value,
+    rel:new Set([...document.querySelectorAll(".relc:checked")].map(x=>x.value)),
+    sell:new Set([...document.querySelectorAll(".sellc:checked")].map(x=>x.value)),
+    clean:$("clean").checked, one:$("oneowner").checked, drops:$("drops").checked, sort:$("sort").value
+  };
+}
+
+function match(l, f, ignoreBlock){
+  if (!ignoreBlock && blocked(l)) return false;
+  if (f.q){ for (const w of f.q.split(/\s+/)){ if (w==="awd"||w==="4wd"){ if(!/awd|4wd/i.test(l.drive||"")) return false; } else if(!l.text.includes(w)) return false; } }
+  if (l.dist!=null && l.dist > f.dist) return false;
+  if (l.price < f.pmin || l.price > f.pmax) return false;
+  if (f.make && l.make !== f.make) return false;
+  if (f.body && l.body !== f.body) return false;
+  if ((l.year||0) < f.ymin || (l.year||0) > f.ymax) return false;
+  if (f.mmax < 200000 && (l.miles==null || l.miles > f.mmax)) return false;
+  if (f.drive){ const d=(l.drive||"").toUpperCase(); if (f.drive==="4WD" ? !/4WD|4X4/.test(d) : d!==f.drive) return false; }
+  if (f.mpg && !(l.mpg_hwy >= f.mpg)) return false;
+  if (!f.rel.has(l.rel||"unknown")) return false;
+  if (!f.sell.has(l.seller)) return false;
+  if (f.clean && !l.clean_title) return false;
+  if (f.one && !l.one_owner) return false;
+  if (f.drops && !(l.price_drop < 0)) return false;
+  switch(chip){
+    case "buick": if (l.make!=="Buick") return false; break;
+    case "reliable": if (l.rel!=="good") return false; break;
+    case "budget": if (l.price<12000||l.price>13000) return false; break;
+    case "awd": if(!/awd|4wd|4x4/i.test(l.drive||"")) return false; break;
+    case "saved": if(!saved.has(l.vin||l.id)) return false; break;
+    case "": break;
+    default: if (l.body!==chip) return false;
+  }
+  return true;
+}
+
+const SORTS = {
+  best:(a,b)=>adjScore(b)-adjScore(a) || a.price-b.price,
+  price:(a,b)=>a.price-b.price,
+  deal:(a,b)=>(b.deal??-1e9)-(a.deal??-1e9),
+  rel:(a,b)=>REL_RANK[a.rel||"unknown"]-REL_RANK[b.rel||"unknown"] || a.price-b.price,
+  miles:(a,b)=>(a.miles??1e9)-(b.miles??1e9),
+  year:(a,b)=>(b.year||0)-(a.year||0) || a.price-b.price,
+  dist:(a,b)=>(a.dist??1e9)-(b.dist??1e9),
+  mpg:(a,b)=>(b.mpg_hwy||0)-(a.mpg_hwy||0),
+  dom:(a,b)=>(a.dom??1e9)-(b.dom??1e9)
+};
+
+function card(l){
+  const key = l.vin||l.id, url = safeUrl(l.url), n = l.nhtsa;
+  const isSaved = saved.has(key);
+  const deal = l.deal==null ? "" : l.deal >= 300
+    ? `<div class="deal below">${money(l.deal)} below similar ${esc(l.model)}s nearby</div>`
+    : l.deal <= -300 ? `<div class="deal above">${money(-l.deal)} above similar ${esc(l.model)}s nearby</div>`
+    : `<div class="deal above">Priced about average for similar ${esc(l.model)}s</div>`;
+  const pills = [`<span class="pill rel ${esc(l.rel||"unknown")}">${REL_LABEL[l.rel||"unknown"]}</span>`];
+  if (l.seller==="Private seller") pills.push(`<span class="pill">Private seller</span>`);
+  if (l.clean_title) pills.push(`<span class="pill">Clean title</span>`);
+  if (l.one_owner) pills.push(`<span class="pill">1 owner</span>`);
+  if (l.price_drop < 0) pills.push(`<span class="pill">Price cut ${esc(Math.abs(Math.round(l.price_drop)))}%</span>`);
+  const nhtsaUrl = `https://www.nhtsa.gov/vehicle/${encodeURIComponent(l.year)}/${encodeURIComponent((l.make||"").toUpperCase())}/${encodeURIComponent((l.model||"").toUpperCase())}`;
+  const more = `<details class="more"><summary>Reliability &amp; details</summary>
+    <p><b>Match score:</b> ${esc(l.score)} out of 100. It weighs reliability most, then value vs similar cars, miles, age, budget fit and distance.</p>
+    ${l.rel_note ? `<p><b>Track record:</b> ${esc(l.rel_note)}</p>` : ""}
+    ${n ? `<p><b>Federal records for the ${esc(l.year)} ${esc(l.model)}:</b> ${num(n.complaints)} owner complaints, ${num(n.recalls)} recalls${n.crashes?`, ${num(n.crashes)} complaints mention a crash`:""}.</p>
+      ${n.top && n.top.length ? `<p><b>Most complaints about:</b> ${esc(n.top.join(", "))}</p>` : ""}
+      ${n.recalls ? `<p><b>Recalls:</b> ${esc(n.recall_list.join("; "))}. Ask the seller to show these were fixed.</p>` : ""}`
+      : `<p>No federal complaint data found for this exact model and year.</p>`}
+    <p>${esc(l.engine||"")} ${esc(l.trans||"")}${l.fuel?` · ${esc(l.fuel)}`:""}${l.color?` · ${esc(l.color)}`:""}</p>
+    ${l.vin ? `<p>VIN ${esc(l.vin)}</p>` : ""}
+    <p><a href="${esc(nhtsaUrl)}" target="_blank" rel="noopener">See NHTSA recalls &amp; complaints</a></p>
+  </details>`;
+  const pu = safeUrl(l.photo);
+  const ph = pu ? `<div class="photo"><img src="${esc(pu.replace(/^http:/,"https:"))}" alt="Photo of ${esc(l.year)} ${esc(l.make)} ${esc(l.model)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.textContent='Photo unavailable. Tap View listing to see pictures.'"></div>` : `<div class="photo">No photo. Tap View listing to see pictures.</div>`;
+  return `<article class="card">
+    ${ph}
+    <div class="hd"><div style="min-width:0"><h3 class="ttl">${esc(l.year)} ${esc(l.make)} ${esc(l.model)}</h3><div class="trim">${esc(l.trim||"")}</div></div>
+      <div class="sticker">${money(l.price)}</div></div>
+    ${deal}
+    <div class="specs">
+      <div><span>Miles</span> ${l.miles!=null?num(l.miles):"—"}</div>
+      <div><span>Distance</span> ${l.dist!=null?Math.round(l.dist)+" mi":"—"}</div>
+      <div><span>Body</span> ${esc(l.body||"—")}</div>
+      <div><span>Drive</span> ${esc(l.drive||"—")}</div>
+      <div><span>MPG</span> ${l.mpg_city?`${esc(l.mpg_city)}/${esc(l.mpg_hwy)}`:"—"}</div>
+      <div><span>Listed</span> ${l.dom!=null?esc(l.dom)+" days":"—"}</div>
+    </div>
+    <div class="where"><b>${esc(l.dealer || (l.seller==="Private seller" ? "Private seller" : l.source) || "")}</b>${l.city?` · ${esc(l.city)}, ${esc(l.state||"")}`:""}${l.source?` · via ${esc(l.source)}`:""}</div>
+    <div class="pills">${pills.join("")}</div>
+    ${P.hidden.includes(key) && P.why[key] && ((P.why[key].r||[]).length || P.why[key].note) ? `<div class="whyline"><b>Why:</b> ${esc([...(P.why[key].r||[]), P.why[key].note].filter(Boolean).join(", "))}</div>` : ""}
+    ${more}
+    <div class="ft">
+      ${url ? `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener">View listing &amp; photos</a>` : `<span class="btn">No link</span>`}
+      <button class="btn save" data-key="${esc(key)}" aria-pressed="${isSaved}" title="Save to compare">${isSaved?"Saved ♥":"Save"}</button>
+      ${P.hidden.includes(key) ? `<button class="unhide" data-unhide="${esc(key)}">Bring back</button>`
+        : `<button class="nope" data-key="${esc(key)}" title="Hate it: hide this car and show fewer like it" aria-label="Add to hate list">👎</button>`}
+    </div>
+  </article>`;
+}
+
+function renderCompare(){
+  const box = $("cmp"); const items = ALL.filter(l => saved.has(l.vin||l.id));
+  if (chip!=="saved" || items.length < 2){ box.hidden = true; return; }
+  const rows = [
+    ["Price", l=>money(l.price)], ["Vs similar", l=>l.deal==null?"—":(l.deal>=0?money(l.deal)+" below":money(-l.deal)+" above")],
+    ["Miles", l=>l.miles!=null?num(l.miles):"—"], ["Reliability", l=>REL_LABEL[l.rel||"unknown"].replace("Reliability: ","")],
+    ["Complaints / recalls", l=>l.nhtsa?`${num(l.nhtsa.complaints)} / ${num(l.nhtsa.recalls)}`:"—"],
+    ["MPG (hwy)", l=>l.mpg_hwy||"—"], ["Drive", l=>l.drive||"—"], ["Distance", l=>l.dist!=null?Math.round(l.dist)+" mi":"—"],
+    ["Seller", l=>l.dealer||l.seller], ["Days listed", l=>l.dom??"—"]
+  ];
+  box.innerHTML = `<div class="cmp-h"><h2>Compare saved cars</h2></div><table><thead><tr><th></th>${items.map(l=>`<th>${esc(l.year)} ${esc(l.make)} ${esc(l.model)}</th>`).join("")}</tr></thead><tbody>${
+    rows.map(([k,f])=>`<tr><th>${esc(k)}</th>${items.map(l=>`<td>${esc(f(l))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  box.hidden = false;
+}
+
+function render(reset){
+  if (reset) shown = 60;
+  const f = readFilters();
+  $("distVal").textContent = f.dist + " miles";
+  $("mmaxVal").textContent = f.mmax >= 200000 ? "Any" : num(f.mmax);
+  $("mpgVal").textContent = f.mpg ? f.mpg + "+" : "Any";
+  const res = chip==="hate"
+    ? ALL.filter(l => P.hidden.includes(l.vin||l.id)).sort((a,b)=>P.hidden.indexOf(b.vin||b.id)-P.hidden.indexOf(a.vin||a.id))
+    : ALL.filter(l => match(l, f)).sort(SORTS[f.sort] || SORTS.best);
+  renderHate();
+  $("count").textContent = `${num(res.length)} car${res.length===1?"":"s"}`;
+  if (res.length){
+    const prices = res.map(l=>l.price);
+    $("stats").innerHTML = `Cheapest <b>${money(Math.min(...prices))}</b> · Typical <b>${money(median(prices))}</b>`;
+  } else $("stats").textContent = "";
+  $("grid").innerHTML = res.length ? res.slice(0, shown).map(card).join("")
+    : chip==="hate" ? "" : `<div class="empty">No cars match these filters. Try a bigger distance or price range, or clear the search box.</div>`;
+  $("moreBtn").hidden = res.length <= shown;
+  $("moreBtn").textContent = `Show more (${num(res.length - shown)} left)`;
+  renderCompare();
+  renderNI(ALL.filter(l => blocked(l) && match(l, f, true)).length);
+  store.set("cf_filters2", {q:$("q").value, dist:$("dist").value, pmax:$("pmax").value, sort:$("sort").value});
+}
+
+const PH = {}, PHW = {};
+function loadChunk(n){
+  if (!PHW[n]) PHW[n] = fetch(`photos/p${n}.json`).then(r=>r.json()).then(j=>{ PH[n]=j; return j; }).catch(()=>{ PHW[n]=null; return null; });
+  return PHW[n];
+}
+function loadPhotos(){
+  document.querySelectorAll(".photo[data-ph]:not([data-done])").forEach(el=>{
+    el.setAttribute("data-done","1");
+    const n = el.dataset.ph, k = el.dataset.k;
+    loadChunk(n).then(j=>{
+      const src = j && j[k];
+      if (src && src.startsWith("data:image/")){ const im=document.createElement("img"); im.alt="Car photo"; im.loading="lazy"; im.src=src; el.textContent=""; el.appendChild(im); }
+      else el.textContent = "Photo unavailable. Tap View listing to see pictures.";
+    });
+  });
+}
+function renderNI(n){
+  const tags = [
+    ...P.makes.map(v=>["makes", v, v]),
+    ...P.models.map(v=>{ const l=ALL.find(x=>mm(x)===v); return ["models", v, l ? `${l.make} ${l.model}` : v.replace("|"," ")]; }),
+    ...P.bodies.map(v=>["bodies", v, v + "s"])
+  ];
+  $("niTags").innerHTML = tags.length ? tags.map(([k,v,t])=>`<span class="tag">${esc(t)}<button type="button" data-k="${esc(k)}" data-v="${esc(v)}" aria-label="Show ${esc(t)} again">×</button></span>`).join("")
+    : `<p class="empty-note">Nothing hidden yet. Tap 👎 on a car, or pick a brand or type below.</p>`;
+  $("niHidden").innerHTML = P.hidden.length ? `${num(P.hidden.length)} individual car${P.hidden.length===1?"":"s"} hidden. <button type="button" class="btn" id="unhideAll" style="padding:3px 8px;font-size:12.5px">Show them again</button>` : "";
+  if (n == null) return;
+  $("hiding").hidden = !n;
+  $("hiding").innerHTML = n ? `Hiding ${num(n)} car${n===1?"":"s"} on your hate list. <button type="button" id="editNI">See hate list</button>` : "";
+}
+function addNI(kind, v){ if (v && !P[kind].includes(v)){ P[kind].push(v); savePrefs(); } }
+function hiddenCard(l){
+  const key = l.vin||l.id;
+  return `<div class="hidden-card"><p><b>Hidden:</b> ${esc(l.year)} ${esc(l.make)} ${esc(l.model)}. Tell us why and we'll only push down cars with that problem. Skip it and we'll show fewer of this model.</p>
+    <p class="trim">Why? (optional)</p>
+    <div class="why">${REASONS.map(r=>`<button class="chip" type="button" data-why="${esc(r)}" data-key="${esc(key)}" aria-pressed="${(P.why[key]?.r||[]).includes(r)}">${esc(r)}</button>`).join("")}</div>
+    <input class="why-other" type="text" maxlength="200" id="why-${esc(key)}" data-whyother="${esc(key)}" placeholder="Other reason (type it here)" value="${esc(P.why[key]?.note||"")}">
+    <p class="trim">Also hide:</p>
+    <div class="opts">
+      <button class="chip" type="button" data-ni="models" data-v="${esc(mm(l))}">All ${esc(l.make)} ${esc(l.model)}s</button>
+      <button class="chip" type="button" data-ni="makes" data-v="${esc(l.make)}">All ${esc(l.make)}s</button>
+      ${l.body ? `<button class="chip" type="button" data-ni="bodies" data-v="${esc(l.body)}">All ${esc(l.body)}s</button>` : ""}
+    </div>
+    <div class="opts"><button class="btn" type="button" data-undo="${esc(key)}">Undo</button><button class="btn" type="button" data-done="1">Done</button></div></div>`;
+}
+let MAKES = [], BODIES = [];
+function renderHate(){
+  const box = $("hate");
+  if (chip!=="hate"){ box.hidden = true; return; }
+  const tag = (k,v,t)=>`<span class="tag">${esc(t)}<button type="button" data-k="${esc(k)}" data-v="${esc(v)}" aria-label="Remove ${esc(t)} from hate list">×</button></span>`;
+  const grp = (label, items) => `<div class="grp"><span class="lab">${label}</span><div class="tags">${items.length ? items.join("") : `<span class="empty-note">None yet</span>`}</div></div>`;
+  box.innerHTML = `<h2>Hate list</h2>
+    <p class="note" style="margin:0">Everything here is hidden from your results. Tap × to bring something back.</p>
+    ${grp("Brands", P.makes.map(v=>tag("makes",v,v)))}
+    ${grp("Car types", P.bodies.map(v=>tag("bodies",v,v+"s")))}
+    ${grp("Models", P.models.map(v=>{ const l=ALL.find(x=>mm(x)===v); return tag("models", v, l ? `${l.make} ${l.model}` : v.replace("|"," ")); }))}
+    <div class="adds">
+      <select id="hateMake" aria-label="Add a brand to the hate list"><option value="">+ Add a brand…</option>${MAKES.filter(v=>!P.makes.includes(v)).map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("")}</select>
+      <select id="hateBody" aria-label="Add a car type to the hate list"><option value="">+ Add a car type…</option>${BODIES.filter(v=>!P.bodies.includes(v)).map(v=>`<option value="${esc(v)}">${esc(v)}s</option>`).join("")}</select>
+    </div>
+    ${(()=>{ const L = learned(); return L.length ? `<div class="grp"><span class="lab">Learned from your reasons</span><ul class="note" style="margin:0;padding-left:18px">${L.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>` : ""; })()}
+    <div class="grp"><span class="lab">Cars you gave a 👎 (${num(P.hidden.length)})</span>${P.hidden.length ? "" : `<span class="empty-note">None yet. Tap 👎 on any car to add it here.</span>`}</div>`;
+  box.hidden = false;
+}
+function buildChips(){
+  const nHate = P.hidden.length + P.makes.length + P.bodies.length + P.models.length;
+  const cnt = v => v==="saved" && saved.size ? ` <span class="n">${num(saved.size)}</span>` : v==="hate" && nHate ? ` <span class="n">${num(nHate)}</span>` : "";
+  $("chips").innerHTML = CHIPS.map(([v,t])=>`<button class="chip${v==="hate"?" hate":""}" type="button" data-v="${esc(v)}" aria-pressed="${v===chip}">${esc(t)}${cnt(v)}</button>`).join("");
+}
+
+function wire(){
+  document.querySelectorAll("#filters input, #filters select, #sort").forEach(el => el.addEventListener("input", ()=>render(true)));
+  let t; $("q").addEventListener("input", ()=>{ clearTimeout(t); t=setTimeout(()=>render(true), 150); });
+  $("searchForm").addEventListener("submit", e=>{ e.preventDefault(); render(true); });
+  $("moreBtn").addEventListener("click", ()=>{ shown += 60; render(false); });
+  $("chips").addEventListener("click", e=>{ const b=e.target.closest(".chip"); if(!b) return; chip=b.dataset.v; buildChips(); render(true); });
+  $("grid").addEventListener("click", e=>{
+    const no = e.target.closest(".nope");
+    if (no){
+      const k = no.dataset.key, l = ALL.find(x=>(x.vin||x.id)===k); if(!l) return;
+      if (!P.hidden.includes(k)) P.hidden.push(k);
+      P.dislikes.push({key:k, mm:mm(l), make:l.make, body:l.body, price:l.price, miles:l.miles, year:l.year, dist:l.dist, mpg:l.mpg_hwy, dealer:l.dealer}); if (P.dislikes.length>200) P.dislikes.shift();
+      saved.delete(k); store.set("cf_saved",[...saved]); savePrefs();
+      no.closest(".card").innerHTML = hiddenCard(l); renderNI(); buildChips(); return;
+    }
+    const ni = e.target.closest("[data-ni]");
+    if (ni){ addNI(ni.dataset.ni, ni.dataset.v); buildChips(); render(false); return; }
+    const w = e.target.closest("[data-why]");
+    if (w){ const k=w.dataset.key, r=w.dataset.why; const o=(P.why[k] ||= {r:[], note:""}); o.r = o.r.includes(r) ? o.r.filter(x=>x!==r) : [...o.r, r]; w.setAttribute("aria-pressed", o.r.includes(r)); savePrefs(); return; }
+    const ub = e.target.closest("[data-unhide]");
+    if (ub){ const k=ub.dataset.unhide; P.hidden=P.hidden.filter(x=>x!==k); delete P.why[k]; const l=ALL.find(x=>(x.vin||x.id)===k); P.dislikes = P.dislikes.filter(d=>d.key!==k); savePrefs(); buildChips(); render(false); return; }
+    const un = e.target.closest("[data-undo]");
+    if (un){ const k=un.dataset.undo; P.hidden = P.hidden.filter(x=>x!==k); delete P.why[k]; P.dislikes = P.dislikes.filter(d=>d.key!==k); savePrefs(); buildChips(); render(false); return; }
+    if (e.target.closest("[data-done]")){ render(false); return; }
+    const b = e.target.closest(".save"); if(!b) return;
+    const k = b.dataset.key; saved.has(k) ? saved.delete(k) : saved.add(k); store.set("cf_saved", [...saved]); buildChips();
+    b.setAttribute("aria-pressed", saved.has(k)); b.textContent = saved.has(k) ? "Saved ♥" : "Save";
+    if (chip==="saved") render(false);
+  });
+  $("grid").addEventListener("input", e=>{ const k=e.target.dataset && e.target.dataset.whyother; if(!k) return; (P.why[k] ||= {r:[], note:""}).note = e.target.value.slice(0,200); savePrefs(); });
+  $("hate").addEventListener("click", e=>{ const b=e.target.closest("button[data-k]"); if(!b) return; P[b.dataset.k]=P[b.dataset.k].filter(x=>x!==b.dataset.v); savePrefs(); buildChips(); render(false); });
+  $("hate").addEventListener("change", e=>{
+    if (e.target.id==="hateMake") addNI("makes", e.target.value);
+    if (e.target.id==="hateBody") addNI("bodies", e.target.value);
+    buildChips(); render(false);
+  });
+  $("niMake").addEventListener("change", e=>{ addNI("makes", e.target.value); e.target.value=""; buildChips(); render(true); });
+  $("niBody").addEventListener("change", e=>{ addNI("bodies", e.target.value); e.target.value=""; buildChips(); render(true); });
+  $("niTags").addEventListener("click", e=>{ const b=e.target.closest("button[data-k]"); if(!b) return; P[b.dataset.k]=P[b.dataset.k].filter(x=>x!==b.dataset.v); savePrefs(); buildChips(); render(true); });
+  $("niHidden").addEventListener("click", e=>{ if(e.target.id!=="unhideAll") return; P.hidden=[]; P.dislikes=[]; P.why={}; savePrefs(); buildChips(); render(true); });
+  $("hiding").addEventListener("click", e=>{ if(e.target.id!=="editNI") return; chip="hate"; buildChips(); render(true); window.scrollTo({top:0, behavior:"smooth"}); });
+  $("filtersToggle").addEventListener("click", ()=>{ const o=$("filters").classList.toggle("open"); $("filtersToggle").setAttribute("aria-expanded", o); });
+  $("reset").addEventListener("click", ()=>{
+    $("q").value=""; $("dist").value=30; $("pmin").value=""; $("pmax").value=14000; $("make").value=""; $("body").value="";
+    $("ymin").value=""; $("ymax").value=""; $("mmax").value=200000; $("drive").value=""; $("mpg").value=0;
+    document.querySelectorAll(".relc,.sellc").forEach(x=>x.checked=true); ["clean","oneowner","drops"].forEach(i=>$(i).checked=false);
+    chip=""; buildChips(); render(true);
+  });
+}
+
+fetch("listings.json").then(r=>r.json()).then(data=>{
+  ALL = prep(data);
+  const d = new Date(data.fetched+"T12:00:00");
+  $("asof").textContent = `${num(ALL.length)} cars for sale within ${data.radius} miles of ${data.zip}, $${(data.price_lo/1000)}k–$${(data.price_hi/1000)}k, from dealers and private sellers. Prices as of ${d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}.` + (data.source && /backup/i.test(data.source) ? " This update came from the backup source, so private sellers, MPG and Carfax badges are missing." : "");
+  fillSelect($("make"), counts("make").sort((a,b)=>a[0].localeCompare(b[0])));
+  fillSelect($("body"), counts("body"));
+  MAKES = counts("make").map(x=>x[0]).sort((a,b)=>a.localeCompare(b)); BODIES = counts("body").map(x=>x[0]);
+  for (const [v] of counts("make").sort((a,b)=>a[0].localeCompare(b[0]))){ const o=document.createElement("option"); o.value=v; o.textContent=v; $("niMake").appendChild(o); }
+  for (const [v] of counts("body")){ const o=document.createElement("option"); o.value=v; o.textContent=v+"s"; $("niBody").appendChild(o); }
+  const sv = store.get("cf_filters2", null);
+  if (sv){ $("q").value=sv.q||""; $("dist").value=sv.dist||30; $("pmax").value=sv.pmax??14000; $("sort").value=sv.sort||"best"; }
+  buildChips(); wire(); render(true);
+}).catch(()=>{ $("asof").textContent = "The car listings could not load. Refresh the page to try again."; });
+})();
+</script>
+
+</body>
+</html>
